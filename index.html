@@ -1,0 +1,1190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ThinkAI</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = { theme: { extend: {
+      fontFamily: { sans: ['Arial','Helvetica','ui-sans-serif','system-ui','sans-serif'] },
+      animation: { 'fade-up': 'fadeUp .4s ease-out both', 'fade-in': 'fadeIn .35s ease-out both', 'blink': 'blink 1s step-end infinite', 'pop': 'pop .25s ease-out both' },
+      keyframes: {
+        fadeUp: { '0%': { opacity:'0', transform:'translateY(8px)' }, '100%': { opacity:'1', transform:'translateY(0)' } },
+        fadeIn: { '0%': { opacity:'0' }, '100%': { opacity:'1' } },
+        blink: { '0%,100%': { opacity:'1' }, '50%': { opacity:'0' } },
+        pop: { '0%': { opacity:'0', transform:'scale(.97)' }, '100%': { opacity:'1', transform:'scale(1)' } },
+      },
+    } } };
+  </script>
+  <style>
+    body { font-family: Arial, Helvetica, sans-serif; }
+    .g-link { color: #1558d6; }
+    .g-snippet { color: #4d5156; }
+    .g-title { color: #1558d6; }
+    .g-title:hover { text-decoration: underline; }
+    .g-domain { color: #202124; }
+    .g-meta { color: #70757a; }
+    .g-rule { border-color: #dadce0; }
+    .g-search-shadow { box-shadow: 0 1px 6px rgba(32,33,36,.28); border-color: rgba(223,225,229,0); }
+    .typing-cursor::after { content: "▋"; color: #202124; animation: blink 1s step-end infinite; }
+    .answer-markdown h3 { font-size: 1rem; font-weight: 400; color: #202124; margin-top: .9rem; margin-bottom: .35rem; }
+    .answer-markdown p { color: #3c4043; line-height: 1.6; margin-bottom: .5rem; font-size: .92rem; }
+    .answer-markdown ul { list-style: none; margin: .3rem 0 .5rem; }
+    .answer-markdown ul li { color: #3c4043; line-height: 1.6; padding-left: 1.15rem; position: relative; margin-bottom: .25rem; font-size: .92rem; }
+    .answer-markdown ul li::before { content: "•"; position: absolute; left: .15rem; color: #70757a; }
+    .accent-mark { background: linear-gradient(120deg,#f1f3f4,#e8f0fe); border-radius: 3px; padding: 0 3px; font-weight: 600; color: #202124; }
+    .scrollbar-thin::-webkit-scrollbar { width: 6px; }
+    .scrollbar-thin::-webkit-scrollbar-thumb { background: #dadce0; border-radius: 8px; }
+    @keyframes typingBlink { 0%,100%{opacity:.2} 50%{opacity:1} }
+    .typing-dot { width:5px; height:5px; border-radius:9999px; background:#9aa0a6; animation: typingBlink 1s infinite; }
+    @keyframes marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+    .marquee-track { display: flex; align-items: center; gap: 2rem; width: max-content; animation: marquee 30s linear infinite; }
+    .marquee-track:hover { animation-play-state: paused; }
+    .marquee-fade { -webkit-mask-image: linear-gradient(90deg, transparent, #000 32px, #000 calc(100% - 32px), transparent); mask-image: linear-gradient(90deg, transparent, #000 32px, #000 calc(100% - 32px), transparent); }
+    .paa-item.open .paa-icon { transform: rotate(45deg); }
+    .paa-item .paa-body { display: none; }
+    .paa-item.open .paa-body { display: block; }
+    .tab-active { color:#1558d6; border-bottom: 3px solid #1558d6; font-weight: 600; }
+    .sb:hover, .sb:focus-within { box-shadow: 0 1px 6px rgba(32,33,36,.28); }
+    .sb:focus-within { background: #fff; }
+  </style>
+</head>
+
+<body class="bg-white text-[#202124] antialiased selection:bg-sky-100">
+
+  <!-- ================= GOOGLE-STYLE HEADER (results) ================= -->
+  <header id="topHeader" class="hidden sticky top-0 z-40 bg-white border-b g-rule">
+    <div class="flex items-center gap-4 md:gap-8 px-4 md:px-6 h-16 w-full">
+      <!-- logo -->
+      <a href="#" class="flex items-center gap-2.5 shrink-0 w-[104px]">
+        <span class="text-[26px] font-bold tracking-tight text-[#202124] whitespace-nowrap">Think<span class="text-[#4285f4]">AI</span></span>
+      </a>
+
+      <!-- search bar (aligned with content column) -->
+      <div class="flex-1 flex items-center gap-2 max-w-[620px]">
+        <div id="topSearchBox" class="sb flex-1 flex items-center bg-[#f1f3f4] rounded-full border border-transparent h-11 px-4 transition-all">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#70757a" stroke-width="2" stroke-linecap="round" class="shrink-0"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input id="topSearch" type="text" autocomplete="off" placeholder="Search" class="flex-1 bg-transparent outline-none px-3 text-[#202124] text-base placeholder-[#70757a]" />
+          <button onclick="askAiOrSearch()" title="Ask AI" class="shrink-0">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#4285f4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/><circle cx="12" cy="12" r="3"/></svg>
+          </button>
+        </div>
+        <button onclick="runSearch(getVal('topSearch'))" class="bg-[#f1f3f4] hover:bg-[#e8eaed] hover:shadow-sm text-[#202124] text-sm font-medium px-5 h-11 rounded-full transition shrink-0">Search</button>
+      </div>
+
+      <div class="flex items-center gap-1 ml-auto shrink-0">
+        <button id="historyToggle" onclick="toggleHistory()" title="Show / hide history" class="w-10 h-10 rounded-full hover:bg-[#f1f3f4] flex items-center justify-center transition g-meta hover:text-[#202124]">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 8v4l2.5 2.5"/><circle cx="12" cy="12" r="9"/></svg>
+        </button>
+        <button onclick="openProfileModal()" title="Create business profile" class="w-10 h-10 rounded-full hover:bg-[#f1f3f4] flex items-center justify-center transition g-meta hover:text-[#202124]">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+        </button>
+        <div class="w-9 h-9 rounded-full bg-[#1a73e8] text-white text-sm font-semibold flex items-center justify-center ml-1">T</div>
+      </div>
+    </div>
+
+    <!-- tabs (left aligned) -->
+    <nav class="flex items-center gap-6 px-4 md:px-6 pb-0 text-sm h-12 overflow-x-auto">
+      <button class="tab tab-active h-full flex items-center gap-1.5 shrink-0" onclick="activateTab(this)"><svg width="15" height="15" viewBox="0 0 24 24" fill="#1558d6"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3" stroke="#1558d6" stroke-width="2" stroke-linecap="round"/></svg>All</button>
+      <button class="tab h-full flex items-center gap-1.5 shrink-0 g-meta hover:text-[#202124]" onclick="activateTab(this)"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>Images</button>
+      <button class="tab h-full flex items-center gap-1.5 shrink-0 g-meta hover:text-[#202124]" onclick="activateTab(this)"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="2" y="5" width="14" height="14" rx="2"/><path d="m22 8-5 4 5 4V8Z"/></svg>Videos</button>
+      <button class="tab h-full flex items-center gap-1.5 shrink-0 g-meta hover:text-[#202124]" onclick="activateTab(this)"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 22h16a2 2 0 0 0 2-2V9l-9 6V5H4v15a2 2 0 0 0 0 0Z"/></svg>News</button>
+      <button class="tab h-full flex items-center gap-1.5 shrink-0 g-meta hover:text-[#202124]" onclick="activateTab(this)"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>Shopping</button>
+      <button class="tab h-full flex items-center gap-1.5 shrink-0 g-meta hover:text-[#202124]" onclick="activateTab(this)"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 20l-5.4-5.4a2 2 0 0 1 0-2.8l7-7a2 2 0 0 1 2.8 0L22 10"/><circle cx="16" cy="16" r="5"/><path d="m19.5 19.5 2.5 2.5"/></svg>Maps</button>
+      <button class="tab h-full flex items-center gap-1.5 shrink-0 g-meta hover:text-[#202124]" onclick="activateTab(this)"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m12 3 8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7Z"/><path d="m9 12 2 2 4-4"/></svg>More</button>
+    </nav>
+  </header>
+
+  <!-- ================= LANDING (Google home style) ================= -->
+  <div id="landingView" class="h-screen overflow-hidden flex flex-col">
+    <div class="flex items-center justify-end gap-6 px-6 py-3 text-sm shrink-0">
+      <a href="#" class="text-[#3c4043] hover:underline">About</a>
+      <a href="#" class="text-[#3c4043] hover:underline">Store</a>
+      <button onclick="openProfileModal()" class="text-[#3c4043] hover:underline">Create business profile</button>
+      <button class="bg-[#1a73e8] hover:bg-[#1765cc] text-white text-sm font-medium px-5 py-2 rounded-full transition ml-2">Sign in</button>
+    </div>
+
+    <div class="flex-1 flex flex-col items-center justify-center px-6 pb-8 min-h-0">
+      <h1 class="text-[44px] md:text-[64px] font-bold tracking-tight text-[#202124] leading-none">
+        Think<span class="text-[#4285f4]">A</span><span class="text-[#ea4335]">I</span>
+      </h1>
+      <p class="text-[#70757a] mt-4 text-sm md:text-base">Search the web with AI intelligence</p>
+
+      <div class="w-full max-w-[584px] mt-8">
+        <div class="sb bg-white border border-[#dfe1e5] rounded-full flex items-center h-12 pl-4 pr-1.5 shadow-sm transition-all hover:g-search-shadow">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#9aa0a6" stroke-width="2" stroke-linecap="round" class="shrink-0"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input id="heroSearch" type="text" autocomplete="off" placeholder="Search the web or ask AI anything…" class="flex-1 bg-transparent outline-none px-3 text-[#202124] text-base md:text-lg placeholder-[#9aa0a6]" />
+          <button onclick="toggleTrending()" title="Trending searches" class="w-9 h-9 rounded-full hover:bg-[#f1f3f4] flex items-center justify-center g-meta transition shrink-0">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22c4.4 0 7-2.6 7-7 0-3.6-2.4-6.5-4.5-8.5C14 5 13 3.5 12 2c-1 1.5-2 3-2.5 4.5C7.4 8.5 5 11.4 5 15c0 4.4 2.6 7 7 7Z"/><path d="M12 22c-2.2 0-3.5-1.8-3.5-3.8C8.5 16 9.5 14 12 12c2.5 2 3.5 4 3.5 6.2C15.5 20.2 14.2 22 12 22Z"/></svg>
+          </button>
+          <label for="heroFile" title="Upload a file" class="w-9 h-9 rounded-full hover:bg-[#f1f3f4] flex items-center justify-center g-meta transition shrink-0 cursor-pointer">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
+          </label>
+          <input type="file" id="heroFile" class="hidden" onchange="handleUpload(this)" />
+          <button onclick="voiceSearch()" title="Voice search" class="w-9 h-9 rounded-full hover:bg-[#f1f3f4] flex items-center justify-center g-meta transition shrink-0">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M12 19v3"/></svg>
+          </button>
+          <button onclick="runSearch(getVal('heroSearch'))" title="Search" class="w-9 h-9 rounded-full hover:bg-[#f1f3f4] flex items-center justify-center shrink-0">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#4285f4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/><circle cx="12" cy="12" r="3"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- trending marquee (replaces the two buttons) -->
+      <div id="trendStrip" class="w-full max-w-[584px] mt-6 flex items-center gap-3">
+        <span class="shrink-0 flex items-center gap-1.5 text-xs font-medium text-[#70757a]">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22c4.4 0 7-2.6 7-7 0-3.6-2.4-6.5-4.5-8.5C14 5 13 3.5 12 2c-1 1.5-2 3-2.5 4.5C7.4 8.5 5 11.4 5 15c0 4.4 2.6 7 7 7Z"/></svg>
+          Trending
+        </span>
+        <div class="marquee-fade flex-1 overflow-hidden">
+          <div id="trendMarquee" class="marquee-track text-xs"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- landing footer (stays within viewport, no scroll) -->
+    <footer class="bg-[#f2f2f2] border-t g-rule shrink-0">
+      <div class="flex flex-wrap items-center justify-between gap-4 py-3 px-4 md:px-6 text-sm g-meta">
+        <div class="flex flex-wrap gap-6">
+          <a href="#" class="hover:underline">Advertising</a>
+          <a href="#" class="hover:underline">Business</a>
+          <a href="#" class="hover:underline">How Search works</a>
+        </div>
+        <div class="flex flex-wrap gap-6">
+          <a href="#" class="hover:underline">Privacy</a>
+          <a href="#" class="hover:underline">Terms</a>
+          <a href="#" class="hover:underline">Settings</a>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- ================= RESULTS VIEW ================= -->
+  <div id="resultsView" class="hidden">
+
+    <!-- 3-COLUMN FULL-WIDTH LAYOUT (60 / 20 / 20) -->
+    <div class="flex w-full items-start">
+
+      <!-- COL 1 (60%): search results -->
+      <div id="resultsCol" class="flex-[6] min-w-0 px-4 md:px-6 pt-4 pb-12">
+        <!-- meta -->
+        <div class="text-sm g-meta mb-4">
+          About <span id="resultCount">1,240,000</span> results (<span id="resultTime">0.42</span> seconds)
+        </div>
+
+              <!-- AI OVERVIEW (Google style) + chat -->
+              <div id="aiCard" class="rounded-2xl border g-rule bg-[#f8f9fa] p-5 md:p-6">
+                <div class="flex items-center justify-between mb-3">
+                  <div class="flex items-center gap-2">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#4285f4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/><circle cx="12" cy="12" r="3"/></svg>
+                    <span class="text-[#202124] font-semibold text-[17px]" id="aiTitle">AI Overview</span>
+                  </div>
+                  <div class="flex items-center gap-2">
+                    <span class="g-meta text-[11px]" id="aiMeta">6 sources</span>
+                    <button onclick="copyAnswer()" class="text-[11px] text-[#1a0dab] hover:underline">Copy</button>
+                  </div>
+                </div>
+
+                <div id="answerBody" class="answer-markdown text-sm"></div>
+                <div id="answerStatus" class="mt-3 flex items-center gap-2 g-meta text-[11px]"></div>
+                <div id="aiSources" class="mt-3 flex items-center gap-1.5"></div>
+
+                <div id="followups" class="flex flex-wrap gap-2 mt-4 pt-4 border-t g-rule"></div>
+
+                <!-- continue in chat -->
+                <div class="mt-4 pt-4 border-t g-rule">
+                  <div class="flex items-center gap-2">
+                    <input id="chatInput" type="text" placeholder="Ask a follow-up, continue in chat…" class="flex-1 bg-white border g-rule rounded-full px-4 py-2.5 text-sm text-[#202124] placeholder-[#9aa0a6] outline-none focus:border-[#4285f4] focus:shadow-[0_1px_6px_rgba(32,33,36,.2)]" />
+                    <button onclick="openChatFromFollowup()" class="bg-[#1a73e8] hover:bg-[#1765cc] text-white text-sm font-medium px-4 py-2.5 rounded-full transition shrink-0 flex items-center gap-1.5">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2Z"/></svg>
+                      Continue in chat
+                    </button>
+                  </div>
+                  <p class="g-meta text-[11px] mt-2">Continue this conversation on a dedicated chat page — like Claude or ChatGPT.</p>
+                </div>
+              </div>
+
+              <!-- SINGLE SPONSORED AD (after AI response, query-matched) -->
+              <div id="sponsoredAd" class="mt-6"></div>
+
+              <!-- organic results -->
+              <div class="mt-8">
+                <div class="text-sm font-normal text-[#202124] mb-3">Search results</div>
+                <div id="organicResults" class="space-y-7"></div>
+              </div>
+
+              <!-- PEOPLE ALSO ASK (plain accordion, no card) -->
+              <div class="mt-10">
+                <div class="text-lg font-normal text-[#202124] mb-2">People also ask</div>
+                <div id="paaList" class="divide-y g-rule"></div>
+              </div>
+
+              <!-- RELATED + PAGINATION -->
+              <div class="mt-10 pt-6 border-t g-rule">
+                <div class="text-lg font-normal text-[#202124] mb-3">Related searches</div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-2" id="relatedList"></div>
+                <div class="flex items-center justify-start gap-1 mt-9" id="pagination"></div>
+              </div>
+      </div>
+
+      <!-- COL 2 (20%): knowledge panel -->
+      <aside class="hidden lg:block flex-[2] min-w-0 px-4 pt-4 sticky top-[113px] self-start">
+        <div id="knowledgePanel"></div>
+        <div id="profileCta" class="mt-4 rounded-2xl border border-dashed g-rule bg-white p-4 text-center">
+          <p class="g-meta text-xs mb-2">Is this your business or topic?<br/>Get a verified knowledge panel.</p>
+          <button onclick="openProfileModal()" class="w-full bg-[#1a73e8] hover:bg-[#1765cc] text-white text-xs font-semibold py-2 rounded-lg transition">Create business profile</button>
+        </div>
+      </aside>
+
+      <!-- COL 3 (20%): about this result — empty until a 3-dot is clicked -->
+      <aside class="hidden xl:block flex-[2] min-w-0 px-4 pt-4 sticky top-[113px] self-start">
+        <div id="aboutBody"></div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- ================= CHAT VIEW (Claude / OpenAI style) ================= -->
+  <div id="chatView" class="hidden h-screen overflow-hidden flex flex-col bg-white">
+    <!-- header -->
+    <div class="flex items-center gap-3 px-4 md:px-6 h-14 border-b g-rule bg-white shrink-0">
+      <button onclick="closeChat()" class="flex items-center gap-1.5 g-link text-sm hover:underline shrink-0">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M19 12H5m0 0 6-6m-6 6 6 6"/></svg>
+        Back to search
+      </button>
+      <div class="flex-1"></div>
+      <div class="flex items-center gap-2 min-w-0">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#4285f4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="shrink-0"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/><circle cx="12" cy="12" r="3"/></svg>
+        <span class="text-[#202124] font-semibold text-sm truncate">ThinkAI Chat</span>
+        <span class="text-[10px] g-meta bg-[#f1f3f4] px-2 py-0.5 rounded-full shrink-0">AI</span>
+      </div>
+      <div class="flex-1"></div>
+      <div class="flex items-center gap-1">
+        <button onclick="openHistory()" class="w-9 h-9 rounded-full hover:bg-[#f1f3f4] flex items-center justify-center g-meta hover:text-[#202124] transition" title="History">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 8v4l2.5 2.5"/><circle cx="12" cy="12" r="9"/></svg>
+        </button>
+        <button class="w-9 h-9 rounded-full hover:bg-[#f1f3f4] flex items-center justify-center g-meta hover:text-[#202124] transition" title="New chat" onclick="openNewChat()">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+        </button>
+        <div class="w-8 h-8 rounded-full bg-[#e8f0fe] border g-rule flex items-center justify-center text-[13px] font-bold text-[#1a0dab] ml-1">T</div>
+      </div>
+    </div>
+
+    <!-- messages -->
+    <div id="chatMessages" class="flex-1 overflow-y-auto scrollbar-thin">
+      <div id="chatThread" class="max-w-3xl mx-auto px-4 md:px-6 py-6 flex flex-col gap-5"></div>
+    </div>
+
+    <!-- sticky input -->
+    <div class="border-t g-rule bg-white px-4 md:px-6 py-4 shrink-0">
+      <div class="max-w-3xl mx-auto">
+        <div class="flex items-end gap-2 bg-white border g-rule rounded-2xl px-4 py-3 focus-within:border-[#4285f4] focus-within:shadow-[0_1px_6px_rgba(32,33,36,.2)] transition">
+          <textarea id="chatInput2" rows="1" placeholder="Message ThinkAI…" oninput="autoGrow(this)" class="flex-1 resize-none outline-none text-sm text-[#202124] placeholder-[#9aa0a6] bg-transparent max-h-40 leading-6"></textarea>
+          <button onclick="sendChat()" class="w-9 h-9 rounded-full bg-[#4285f4] hover:bg-[#1a73e8] text-white flex items-center justify-center shrink-0 transition" title="Send">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>
+          </button>
+        </div>
+        <p class="g-meta text-[10px] mt-2 text-center">ThinkAI can make mistakes. Verify important information.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= HISTORY DRAWER ================= -->
+  <div id="historyDrawer" class="fixed inset-0 z-50 hidden">
+    <div id="drawerBackdrop" class="absolute inset-0 bg-black/30 opacity-0 transition-opacity duration-300" onclick="closeHistory()"></div>
+    <aside class="absolute left-0 top-0 bottom-0 w-80 max-w-[85vw] bg-white shadow-2xl -translate-x-full transition-transform duration-300 ease-out flex flex-col z-10">
+      <div class="flex items-center justify-between px-4 py-4 border-b g-rule">
+        <div class="flex items-center gap-2">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#202124" stroke-width="2" stroke-linecap="round"><path d="M12 8v4l2.5 2.5"/><circle cx="12" cy="12" r="9"/></svg>
+          <span class="text-lg text-[#202124]">History</span>
+        </div>
+        <div class="flex items-center gap-1">
+          <button id="clearHistory" class="w-9 h-9 rounded-full hover:bg-[#f1f3f4] flex items-center justify-center g-meta hover:text-[#d93025] transition" title="Clear history">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></svg>
+          </button>
+          <button onclick="closeHistory()" class="w-9 h-9 rounded-full hover:bg-[#f1f3f4] flex items-center justify-center g-meta hover:text-[#202124] transition" title="Close">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+          </button>
+        </div>
+      </div>
+      <div id="historyList" class="flex-1 overflow-y-auto scrollbar-thin px-3 py-3 space-y-0.5"></div>
+      <div class="px-4 py-4 border-t g-rule space-y-0.5">
+        <div class="g-meta text-[11px] font-semibold uppercase tracking-widest mb-2">Discover</div>
+        <button class="discover-chip w-full flex items-center gap-3 px-2 py-2 rounded-lg hover:bg-[#f1f3f4] transition text-sm text-[#3c4043] text-left">🔥 Trending</button>
+        <button class="discover-chip w-full flex items-center gap-3 px-2 py-2 rounded-lg hover:bg-[#f1f3f4] transition text-sm text-[#3c4043] text-left">📈 Top searches</button>
+        <button class="discover-chip w-full flex items-center gap-3 px-2 py-2 rounded-lg hover:bg-[#f1f3f4] transition text-sm text-[#3c4043] text-left">⭐ Saved</button>
+        <button class="discover-chip w-full flex items-center gap-3 px-2 py-2 rounded-lg hover:bg-[#f1f3f4] transition text-sm text-[#3c4043] text-left">⚙️ Settings</button>
+      </div>
+    </aside>
+  </div>
+
+  <!-- ================= PROFILE MODAL ================= -->
+  <div id="profileModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4">
+    <div class="absolute inset-0 bg-black/50 backdrop-blur-[2px]" onclick="closeProfileModal()"></div>
+    <div class="relative bg-white rounded-2xl shadow-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto scrollbar-thin animate-pop">
+      <div class="flex items-center justify-between px-6 py-4 border-b g-rule">
+        <div>
+          <div class="text-[#202124] text-lg font-normal">Create your business profile</div>
+          <div class="g-meta text-xs">Your profile becomes the knowledge panel for your brand.</div>
+        </div>
+        <button onclick="closeProfileModal()" class="g-meta hover:text-[#202124] transition">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <form id="profileForm" class="p-6 space-y-4" onsubmit="saveProfile(event)">
+        <div>
+          <label class="block text-xs font-medium text-[#3c4043] mb-1.5">Business / topic name *</label>
+          <input id="pfName" required type="text" placeholder="e.g. Acme Technologies" class="w-full border g-rule rounded-lg px-3.5 py-2.5 text-sm text-[#202124] placeholder-[#9aa0a6] outline-none focus:border-[#4285f4] focus:ring-2 focus:ring-[#4285f4]/20" />
+        </div>
+        <div class="grid grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-medium text-[#3c4043] mb-1.5">Category *</label>
+            <input id="pfCategory" required type="text" placeholder="Software" class="w-full border g-rule rounded-lg px-3.5 py-2.5 text-sm text-[#202124] placeholder-[#9aa0a6] outline-none focus:border-[#4285f4] focus:ring-2 focus:ring-[#4285f4]/20" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-[#3c4043] mb-1.5">Founded</label>
+            <input id="pfFounded" type="text" placeholder="2015" class="w-full border g-rule rounded-lg px-3.5 py-2.5 text-sm text-[#202124] placeholder-[#9aa0a6] outline-none focus:border-[#4285f4] focus:ring-2 focus:ring-[#4285f4]/20" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-medium text-[#3c4043] mb-1.5">Headquarters</label>
+            <input id="pfLocation" type="text" placeholder="San Francisco, CA" class="w-full border g-rule rounded-lg px-3.5 py-2.5 text-sm text-[#202124] placeholder-[#9aa0a6] outline-none focus:border-[#4285f4] focus:ring-2 focus:ring-[#4285f4]/20" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-[#3c4043] mb-1.5">Website</label>
+            <input id="pfWebsite" type="text" placeholder="acme.com" class="w-full border g-rule rounded-lg px-3.5 py-2.5 text-sm text-[#202124] placeholder-[#9aa0a6] outline-none focus:border-[#4285f4] focus:ring-2 focus:ring-[#4285f4]/20" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-[#3c4043] mb-1.5">Description *</label>
+          <textarea id="pfDesc" required rows="3" placeholder="Short description shown in the panel…" class="w-full border g-rule rounded-lg px-3.5 py-2.5 text-sm text-[#202124] placeholder-[#9aa0a6] outline-none focus:border-[#4285f4] focus:ring-2 focus:ring-[#4285f4]/20 resize-none"></textarea>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-[#3c4043] mb-1.5">Emoji / logo</label>
+          <input id="pfLogo" type="text" placeholder="🏢 or 2-letter monogram" class="w-full border g-rule rounded-lg px-3.5 py-2.5 text-sm text-[#202124] placeholder-[#9aa0a6] outline-none focus:border-[#4285f4] focus:ring-2 focus:ring-[#4285f4]/20" />
+        </div>
+        <div class="flex gap-3 pt-2">
+          <button type="submit" class="flex-1 bg-[#1a73e8] hover:bg-[#1765cc] text-white text-sm font-medium py-2.5 rounded-xl transition">Save profile</button>
+          <button type="button" onclick="closeProfileModal()" class="px-5 border g-rule hover:bg-[#f8f9fa] text-[#3c4043] text-sm font-medium py-2.5 rounded-xl transition">Cancel</button>
+        </div>
+        <p class="text-[11px] g-meta text-center pt-1">Your profile is stored locally in your browser. Verification badge is simulated.</p>
+      </form>
+    </div>
+  </div>
+
+  <footer id="globalFooter" class="hidden bg-[#f2f2f2] border-t g-rule">
+    <div class="flex flex-wrap items-center justify-between gap-4 py-3 px-4 md:px-6 text-sm g-meta">
+      <div class="flex flex-wrap gap-6">
+        <a href="#" class="hover:underline">Advertising</a>
+        <a href="#" class="hover:underline">Business</a>
+        <a href="#" class="hover:underline">How Search works</a>
+      </div>
+      <div class="flex flex-wrap gap-6">
+        <a href="#" class="hover:underline">Privacy</a>
+        <a href="#" class="hover:underline">Terms</a>
+        <a href="#" class="hover:underline">Settings</a>
+      </div>
+    </div>
+    <div class="border-t g-rule py-3 text-xs g-meta text-center">
+      AI answers may be inaccurate. Verify critical information. · © 2026 ThinkAI
+    </div>
+  </footer>
+
+  <script>
+    // ================= DATA =================
+    const DATA = {
+      answers: {
+        default: {
+          title: "AI Overview",
+          meta: "6 sources",
+          body: `<p>Here's a synthesized answer based on <span class="accent-mark">120+ live sources</span>.</p>
+            <ul><li>The topic is <b>gaining significant momentum</b> in 2026 across research and industry.</li>
+            <li>Experts highlight <b>three key drivers</b>: compute scaling, better data pipelines, and agentic systems.</li>
+            <li>Open challenges remain around reliability and alignment.</li></ul>
+            <p>For details, see the top results below or ask a follow-up.</p>`,
+          related: ["How is this different from last year?", "What are the biggest risks?", "Who are the key players?"],
+          wikidata: { name: "Search result", type: "Web result", desc: "Synthesized overview for this query.", img: "📄", info: [["Sources", "120+"], ["Updated", "Just now"]] },
+          paa: [
+            { q: "What is the main idea?", a: "The main idea is that this topic matters more in 2026 than ever, driven by compute scaling, richer data pipelines, and agentic systems that combine tools with models." },
+            { q: "Why does it matter to me?", a: "Understanding the topic helps you make better adoption, investment, and strategy decisions. Early adopters tend to build a measurable advantage." },
+            { q: "What are the common misconceptions?", a: "The most common misconception is that it is solved overnight. In reality, progress is steady but reliability, context, and alignment remain open problems." },
+            { q: "What should I read next?", a: "Check the top results on this page and the Wikipedia knowledge panel on the right for a deeper, source-backed dive into the subject." },
+          ],
+          relatedSearch: ["latest 2026 updates", "beginner guide", "top alternatives", "common mistakes", "case studies", "future trends"],
+        },
+        agi: {
+          title: "Artificial General Intelligence, explained",
+          meta: "6 sources",
+          body: `<p><span class="accent-mark">AGI</span> describes AI systems with human-like general intelligence — able to reason, plan, and transfer skills across unrelated domains without retraining.</p>
+            <ul><li>Today's frontier models are <b>narrow but broad</b>: impressive on benchmarks, brittle in the real world.</li>
+            <li>The consensus path runs through <b>scaling + agents</b> — models with tools, memory, and planning loops.</li>
+            <li>Timeline forecasts range from <b>2030 to decades out</b>, per surveys of 2,700+ researchers.</li></ul>
+            <p>The limiting factors are no longer raw capability but <b>reliability, context, and alignment</b>.</p>`,
+          related: ["What is the difference between AI and AGI?", "What are the risks of AGI?", "Which companies are closest?"],
+          wikidata: {
+            name: "Artificial general intelligence",
+            type: "Field of artificial intelligence research",
+            desc: "Artificial general intelligence is a hypothetical type of intelligent agent that can learn and perform any intellectual task a human being can.",
+            img: "🧠",
+            info: [["Founded", "1956 (as AI research)"], ["Key figures", "Turing, Minsky, McCarthy"], ["Subfield of", "Artificial intelligence"], ["Status", "Theoretical / in progress"]],
+            url: "en.wikipedia.org/wiki/Artificial_general_intelligence",
+          },
+          paa: [
+            { q: "What is the difference between AI and AGI?", a: "AI is the broad field of machine intelligence. Narrow AI (today's models) excels at specific tasks, while AGI would match human flexibility across all tasks without retraining." },
+            { q: "What are the main risks of AGI?", a: "Researchers flag misalignment (goals that diverge from human values), economic disruption, and existential safety concerns. Most labs invest heavily in alignment research." },
+            { q: "Which companies are closest to AGI?", a: "Frontier labs — OpenAI, DeepMind, Anthropic, and others — are widely cited, but capability and safety evaluation gaps make 'closest' hard to measure objectively." },
+            { q: "When will AGI arrive?", a: "Surveys of AI researchers give a 50% median probability around 2047, with wide disagreement ranging from 2030 to 'never'." },
+          ],
+          relatedSearch: ["agi vs ai", "agi timeline 2026", "agi safety research", "agentic ai frameworks", "agi news", "who is closest to agi"],
+        },
+        spacex: {
+          title: "SpaceX Starship — latest status",
+          meta: "5 sources",
+          body: `<p>As of the latest updates, <span class="accent-mark">Starship</span> continues its iterative flight-test campaign, focused on <b>full-stack reusability</b> and orbital refueling.</p>
+            <ul><li>Recent flights achieved <b>full booster catch</b> and stage-separation milestones.</li>
+            <li>Next milestones: in-orbit propellant transfer and a <b>crew-capable variant</b>.</li>
+            <li>Targeting first uncrewed Mars launches within the current decade.</li></ul>
+            <p>Timelines slip frequently — treat specific dates as directional rather than confirmed.</p>`,
+          related: ["When is the next launch?", "What is Starship's payload capacity?", "How does the booster catch work?"],
+          wikidata: {
+            name: "SpaceX Starship",
+            type: "Super heavy-lift launch vehicle",
+            desc: "Starship is a fully reusable super heavy-lift launch vehicle under development by SpaceX. It is the tallest and most powerful rocket ever flown.",
+            img: "🚀",
+            info: [["Company", "SpaceX"], ["Founded", "2016 (development)"], ["Height", "121 m"], ["Payload", "150 t (to LEO)"], ["Status", "In development"]],
+            url: "en.wikipedia.org/wiki/SpaceX_Starship",
+          },
+          paa: [
+            { q: "When is the next Starship launch?", a: "SpaceX announces flight dates on short notice after regulatory approval. Follow their launch updates — timetables are frequently adjusted." },
+            { q: "How much payload can Starship carry?", a: "The current design targets roughly 100–150 tonnes to low Earth orbit in fully reusable mode, with more in expendable mode." },
+            { q: "How does the booster catch work?", a: "The Super Heavy booster returns to the launch tower and is caught by 'chopstick' arms on the tower, eliminating the need for landing legs." },
+            { q: "When does Starship go to Mars?", a: "SpaceX's stated ambition is an uncrewed Mars mission within this decade, with a crewed mission later. Both remain aspirational." },
+          ],
+          relatedSearch: ["starship launch schedule", "starship booster catch", "starship vs sls", "mars mission timeline", "starship interior", "spacex stock"],
+        },
+        quantum: {
+          title: "Quantum computing, in plain language",
+          meta: "5 sources",
+          body: `<p><span class="accent-mark">Quantum computers</span> use qubits to explore many possibilities simultaneously, giving them an edge on specific problems — not all problems.</p>
+            <ul><li><b>Qubits</b> leverage superposition and entanglement instead of binary 0/1 bits.</li>
+            <li>Near-term wins: <b>optimization, chemistry simulation, cryptography</b>.</li>
+            <li>Current machines are <b>noisy and error-prone</b>; fault tolerance is the key milestone.</li></ul>
+            <p>Realistically useful fault-tolerant machines are expected <b>late in this decade</b>.</p>`,
+          related: ["What is a qubit?", "When will quantum computers be useful?", "What is quantum supremacy?"],
+          wikidata: {
+            name: "Quantum computing",
+            type: "Computation using quantum-mechanical phenomena",
+            desc: "Quantum computing is the use of quantum phenomena such as superposition and entanglement to perform computation.",
+            img: "⚛️",
+            info: [["First proposed", "1980 (Feynman, Benioff)"], ["Key concepts", "Qubit, superposition, entanglement"], ["Applications", "Chemistry, optimization, cryptography"], ["Status", "NISQ era — fault tolerance pending"]],
+            url: "en.wikipedia.org/wiki/Quantum_computing",
+          },
+          paa: [
+            { q: "What is a qubit?", a: "A qubit is the quantum equivalent of a bit. Unlike a classical bit (0 or 1), a qubit exists in a superposition of both states until measured." },
+            { q: "When will quantum computers be practically useful?", a: "Most experts expect fault-tolerant machines capable of beating classical supercomputers on useful problems late in this decade or early next." },
+            { q: "What is quantum supremacy?", a: "Quantum supremacy is demonstrating that a quantum computer can solve a problem no classical computer can handle in a feasible time. Google claimed a first demonstration in 2019." },
+            { q: "Can quantum computers break encryption?", a: "In theory, Shor's algorithm could break RSA. In practice, current machines are far too small; researchers are already standardizing post-quantum cryptography." },
+          ],
+          relatedSearch: ["qubit explained", "quantum supremacy 2026", "quantum vs classical", "post-quantum cryptography", "quantum computer price", "ibm quantum"],
+        },
+      },
+      ads: [
+        { title: "Enterprise AI Platform — Try Free", domain: "acme-ai.com", url: "acme-ai.com/enterprise", desc: "Deploy AI search & agents in minutes. 14-day trial, no credit card.", kw: ["agi", "ai", "agent", "search", "model"] },
+        { title: "The Daily AI Brief", domain: "dailybrief.ai", url: "dailybrief.ai", desc: "600k readers. The 5-minute AI newsletter trusted by engineers.", kw: ["agi", "ai", "news", "research", "quantum", "spacex"] },
+        { title: "GPU Cloud for Startups", domain: "vectorhost.io", url: "vectorhost.io", desc: "Inference at $0.001/s. Scale to billions without egress fees.", kw: ["agi", "ai", "model", "quantum", "compute", "training"] },
+        { title: "Verified Business Profiles", domain: "thinkai.me", url: "thinkai.me/profiles", desc: "Claim your knowledge panel and appear with a verified badge.", kw: ["business", "profile", "brand", "company"] },
+        { title: "AGI Safety Fellowship 2026", domain: "alignment.org", url: "alignment.org/fellowship", desc: "Fully funded research fellowships in alignment, interpretability, and control.", kw: ["agi", "safety", "risk", "alignment"] },
+        { title: "LaunchWatch — Starship Tracker", domain: "launchwatch.com", url: "launchwatch.com/starship", desc: "Live mission status, launch windows, and booster catch replays.", kw: ["spacex", "starship", "launch", "rocket", "mars"] },
+        { title: "IBM Quantum Cloud", domain: "ibm-q.com", url: "ibm-q.com/cloud", desc: "Run jobs on real quantum hardware. Free tier for researchers.", kw: ["quantum", "qubit", "computing", "crypto", "hardware"] },
+      ],
+      searchAds: [
+        { title: "ThinkAI Search for Teams — Free 30-Day Trial", domain: "thinkai.me", url: "thinkai.me/enterprise", date: "Ad · Jun 2026", snippet: "Deploy AI-powered search across your company. Answers with citations, custom agents, and admin controls.", kw: ["agi", "ai", "search", "agent", "model", "quantum"] },
+        { title: "LaunchWatch — Starship Launch Tracker", domain: "launchwatch.com", url: "launchwatch.com/starship", date: "Ad · Jul 2026", snippet: "Real-time Starship mission status, launch windows, and booster catch replays. Free with premium alerts.", kw: ["spacex", "starship", "launch", "rocket", "mars"] },
+        { title: "IBM Quantum Cloud — Try 127-Qubit Hardware", domain: "ibm-q.com", url: "ibm-q.com/cloud", date: "Ad · Jun 2026", snippet: "Run circuits on real quantum processors. Generous free tier, SDK included, results in minutes.", kw: ["quantum", "qubit", "computing", "crypto", "hardware"] },
+        { title: "The Daily AI Brief — 5-Minute Newsletter", domain: "dailybrief.ai", url: "dailybrief.ai", date: "Ad · Jul 2026", snippet: "600k engineers read it daily. The fastest way to stay ahead of AGI, quantum, and frontier model news.", kw: ["agi", "ai", "quantum", "news", "research", "spacex"] },
+      ],
+      organic: [
+        { title: "The Complete 2026 Guide to Artificial General Intelligence", domain: "IBM", url: "ibm.com/think/topics/artificial-general-intelligence", date: "May 2026", snippet: "AGI is a field of theoretical AI research attempting to create software with human-like intelligence and the capability to self-teach and generalize across domains." },
+        { title: "AGI: How Close Are We, Really?", domain: "MIT Technology Review", url: "technologyreview.com/agi-close", date: "Jan 2026", snippet: "MIT Technology Review surveys leading researchers on benchmarks, scaling laws, and the open problems standing between today's models and true general intelligence." },
+        { title: "Scaling, Emergence, and the Future of AI", domain: "arXiv", url: "arxiv.org/abs/emergence-survey", date: "Dec 2025", snippet: "A peer-reviewed survey of emergent abilities in large models, what they imply about generalization, and where they are most likely to break." },
+        { title: "Everything you need to know about AI agents", domain: "OpenAI", url: "openai.com/research/agents", date: "Apr 2026", snippet: "How retrieval, planning loops, and tool use combine to turn conversational models into autonomous problem-solvers." },
+        { title: "AGI Safety: An Overview of Open Problems", domain: "DeepMind", url: "deepmind.com/safety/overview", date: "Mar 2026", snippet: "Alignment, interpretability, and control — the research agenda for making powerful general systems safe and reliable." },
+        { title: "A Practical Framework for Asking Better Questions", domain: "LearnFast", url: "learnfast.io/questioning", date: "Feb 2026", snippet: "Structured querying techniques that produce dramatically more useful answers from AI search systems." },
+        { title: "Benchmarking Intelligence: From Narrow to General", domain: "Hugging Face", url: "huggingface.co/blog/benchmarks-2026", date: "Feb 2026", snippet: "Why existing benchmarks overstate progress, and what the new agentic evaluation suites measure instead." },
+        { title: "The Economics of Frontier Model Training", domain: "Semiconductor Engineering", url: "semiengineering.com/training-economics", date: "Jan 2026", snippet: "Compute costs, data bottlenecks, and the financial realities that will shape the next generation of models." },
+        { title: "RAG vs. Long-Context: What Actually Works", domain: "Medium", url: "medium.com/rag-long-context", date: "Dec 2025", snippet: "A practitioner's comparison of retrieval-augmented generation and long-context windows for real-world search." },
+      ],
+    };
+
+    // ================= STATE =================
+    let history = JSON.parse(localStorage.getItem("thinkai_history") || "[]");
+    let profile = JSON.parse(localStorage.getItem("thinkai_profile") || "null");
+    let currentQuery = "", currentData = null, currentOrganic = [], page = 1;
+    const PER_PAGE = 5;
+    const ICONS = ["🔍","🤖","🌍","💊","🚀","🧠","📚","⚡","🎯","💡"];
+
+    // ================= DOM =================
+    const landingView = document.getElementById("landingView");
+    const resultsView = document.getElementById("resultsView");
+    const topHeader = document.getElementById("topHeader");
+    const historyList = document.getElementById("historyList");
+
+    // ================= UTILS =================
+    function getVal(id) { return document.getElementById(id).value; }
+    function esc(s) { return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+    function shuffle(arr) { return arr.map(v=>[Math.random(),v]).sort((a,b)=>a[0]-b[0]).map(v=>v[1]); }
+    function matchAnswer(q) {
+      const t = q.toLowerCase();
+      if (t.includes("agi") || t.includes("artificial general")) return "agi";
+      if (t.includes("spacex") || t.includes("starship")) return "spacex";
+      if (t.includes("quantum")) return "quantum";
+      return "default";
+    }
+
+    // ================= LANDING UTILITIES (trending marquee, voice, upload) =================
+    const TRENDS = ["What is AGI?", "SpaceX Starship", "Quantum computing", "Best AI tools 2026", "AGI timeline", "Starship booster catch", "Post-quantum cryptography", "AI agents explained", "Quantum supremacy", "AGI safety research"];
+    function renderTrendMarquee() {
+      const box = document.getElementById("trendMarquee");
+      const items = TRENDS.concat(TRENDS).map(t =>
+        `<button class="trend-chip text-[#1a0dab] hover:underline whitespace-nowrap" onclick="runSearch('${t.replace(/'/g,"\\'")}')">${t}</button>`);
+      box.innerHTML = items.join('<span class="text-[#dadce0]">•</span>');
+    }
+    function toggleTrending() {
+      document.getElementById("trendStrip").classList.toggle("hidden");
+    }
+    function voiceSearch() {
+      const input = document.getElementById("heroSearch");
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) { input.placeholder = "Voice search not supported in this browser"; input.focus(); return; }
+      const rec = new SR();
+      rec.lang = "en-US";
+      rec.interimResults = false;
+      rec.onresult = e => { input.value = e.results[0][0].transcript; runSearch(input.value); };
+      rec.onerror = () => {};
+      rec.start();
+    }
+    function handleUpload(inp) {
+      if (inp.files && inp.files[0]) {
+        const input = document.getElementById("heroSearch");
+        input.value = "📎 " + inp.files[0].name;
+        input.focus();
+      }
+      inp.value = "";
+    }
+
+    function activateTab(btn) {
+      document.querySelectorAll(".tab").forEach(t => {
+        t.classList.remove("tab-active");
+        t.classList.add("g-meta");
+        t.style.color = "";
+      });
+      btn.classList.add("tab-active");
+      btn.classList.remove("g-meta");
+      btn.style.color = "";
+      const svg = btn.querySelector("svg");
+      if (svg) { svg.setAttribute("fill", "#1558d6"); svg.setAttribute("stroke", "none"); }
+      document.querySelectorAll(".tab:not(.tab-active) svg").forEach(s => { s.setAttribute("fill","currentColor"); s.setAttribute("stroke","currentColor"); });
+    }
+
+    // ================= HISTORY (drawer) =================
+    function renderHistory() {
+      historyList.innerHTML = "";
+      if (!history.length) {
+        historyList.innerHTML = '<p class="g-meta text-xs px-2 py-4 text-center">No searches yet.<br/>History appears here.</p>';
+        return;
+      }
+      history.slice().reverse().forEach((h, i) => {
+        const b = document.createElement("button");
+        b.className = "w-full flex items-center gap-2.5 px-2 py-2 rounded-lg hover:bg-[#f1f3f4] transition text-sm text-left group";
+        b.innerHTML = `<span class="text-base shrink-0">${ICONS[i % ICONS.length]}</span>
+          <span class="flex-1 truncate text-[#3c4043]">${esc(h.q)}</span>
+          <span class="text-[10px] g-meta shrink-0">${h.time}</span>`;
+        b.onclick = () => { runSearch(h.q); closeHistory(); };
+        historyList.appendChild(b);
+      });
+    }
+    function pushHistory(q) {
+      const time = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+      history = history.filter(x => x.q !== q);
+      history.push({ q, time });
+      if (history.length > 12) history = history.slice(-12);
+      localStorage.setItem("thinkai_history", JSON.stringify(history));
+      renderHistory();
+    }
+    function openHistory() {
+      const d = document.getElementById("historyDrawer");
+      d.classList.remove("hidden");
+      requestAnimationFrame(() => {
+        d.querySelector("aside").classList.remove("-translate-x-full");
+        d.querySelector("#drawerBackdrop").style.opacity = "1";
+      });
+    }
+    function closeHistory() {
+      const d = document.getElementById("historyDrawer");
+      if (d.classList.contains("hidden")) return;
+      d.querySelector("aside").classList.add("-translate-x-full");
+      d.querySelector("#drawerBackdrop").style.opacity = "0";
+      setTimeout(() => d.classList.add("hidden"), 300);
+    }
+    function toggleHistory() {
+      const d = document.getElementById("historyDrawer");
+      if (d.classList.contains("hidden")) openHistory(); else closeHistory();
+    }
+    document.getElementById("clearHistory").onclick = () => {
+      history = []; localStorage.setItem("thinkai_history", "[]"); renderHistory();
+    };
+
+    // ================= SEARCH FLOW =================
+    function runSearch(q) {
+      q = (q || "").trim();
+      if (!q) return;
+      pushHistory(q);
+      currentQuery = q;
+      currentData = DATA.answers[matchAnswer(q)];
+      page = 1;
+      currentOrganic = shuffle(DATA.organic);
+      renderResults();
+    }
+    function askAiOrSearch() {
+      const q = getVal("topSearch");
+      if (q.trim()) runSearch(q);
+    }
+
+    function renderResults() {
+      landingView.classList.add("hidden");
+      resultsView.classList.remove("hidden");
+      topHeader.classList.remove("hidden");
+      document.getElementById("globalFooter").classList.remove("hidden");
+      document.getElementById("topSearch").value = currentQuery;
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      renderMeta();
+      renderAiCard();
+      renderSponsoredAd();
+      renderOrganic();
+      renderPaa();
+      renderRelatedAndPagination();
+      renderKnowledgePanel();
+      document.getElementById("aboutBody").innerHTML = "";
+    }
+
+    function renderMeta() {
+      const count = (Math.floor(Math.random()*9)+1) + "M";
+      document.getElementById("resultCount").textContent = count;
+      document.getElementById("resultTime").textContent = (Math.random()*0.6+0.2).toFixed(2);
+    }
+
+    // ---- AI OVERVIEW / CHAT ----
+    const AI_AVATAR = `<div class="w-7 h-7 rounded-full bg-[#f8f9fa] border g-rule flex items-center justify-center shrink-0 mt-0.5">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#4285f4" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M4.2 4.2l2.8 2.8M17 17l2.8 2.8M1 12h4M19 12h4M4.2 19.8l2.8-2.8M17 7l2.8-2.8"/></svg>
+    </div>`;
+
+    function renderAiCard() {
+      const d = currentData;
+      document.getElementById("aiTitle").textContent = d.title;
+      document.getElementById("aiMeta").textContent = d.meta;
+      document.getElementById("chatInput").value = "";
+      document.getElementById("followups").innerHTML = "";
+      renderAiSources(d);
+
+      const bodyEl = document.getElementById("answerBody");
+      const status = document.getElementById("answerStatus");
+      const words = d.body.replace(/<[^>]*>/g," ").replace(/\s+/g," ").trim().split(" ");
+      const stages = ["Searching the web…","Reading source pages…","Cross-checking claims…","Writing answer…"];
+      let i = 0, si = 0;
+      const tick = () => {
+        bodyEl.innerHTML = esc(words.slice(0,i).join(" ")) + '<span class="typing-cursor"></span>';
+        i++;
+        if (i <= words.length) {
+          if (i % 6 === 0) si = Math.min(si+1, stages.length-1);
+          status.innerHTML = `<span class="w-2 h-2 rounded-full bg-[#4285f4] animate-pulse"></span><span>${stages[si]}</span>`;
+          setTimeout(tick, Math.random()*24+10);
+        } else {
+          bodyEl.innerHTML = d.body;
+          status.innerHTML = '<span class="w-2 h-2 rounded-full bg-[#188038]"></span><span>Done · sources verified</span>';
+          addFollowUpChips(d.related);
+        }
+      };
+      setTimeout(tick, 200);
+    }
+
+    function renderAiSources(d) {
+      const names = (d.sources || ["IBM","MIT Tech Review","arXiv","OpenAI","DeepMind"]).slice(0, 5);
+      document.getElementById("aiSources").innerHTML = `<span class="g-meta text-[11px] mr-1 shrink-0">Sources:</span>` + names.map((n, i) => `
+        <div class="w-6 h-6 rounded-full bg-white border g-rule flex items-center justify-center text-[10px] font-bold g-domain" title="${n}" style="margin-left:${i ? '-4px' : '0'}; z-index:${5-i}">${n[0].toUpperCase()}</div>`).join("");
+    }
+
+    function addFollowUpChips(chips) {
+      const f = document.getElementById("followups");
+      f.innerHTML = "";
+      chips.forEach((c, i) => {
+        const b = document.createElement("button");
+        b.className = "border g-rule bg-white hover:bg-[#f1f3f4] px-3 py-1.5 rounded-full text-xs text-[#3c4043] transition animate-fade-up";
+        b.style.animationDelay = (i*80)+"ms";
+        b.textContent = c;
+        b.onclick = () => askFollowUp(c);
+        f.appendChild(b);
+      });
+    }
+
+    // ---- CHAT VIEW (Claude / OpenAI style page) ----
+    let chatSession = [];
+    const chatView = document.getElementById("chatView");
+
+    function openChat(q) {
+      q = (q || "").trim();
+      chatSession = [
+        { role: "user", html: currentQuery },
+        { role: "ai", html: currentData.body }
+      ];
+      if (q) chatSession.push({ role: "user", html: q });
+      topHeader.classList.add("hidden");
+      resultsView.classList.add("hidden");
+      document.getElementById("globalFooter").classList.add("hidden");
+      chatView.classList.remove("hidden");
+      renderChat();
+      if (q) streamAnswer(q);
+      else addChatChips(currentData.related);
+    }
+    function openChatFromFollowup() { openChat(getVal("chatInput")); }
+    function openNewChat() {
+      chatSession = [];
+      renderChat();
+      document.getElementById("chatInput2").focus();
+    }
+    function closeChat() {
+      chatView.classList.add("hidden");
+      topHeader.classList.remove("hidden");
+      resultsView.classList.remove("hidden");
+      document.getElementById("globalFooter").classList.remove("hidden");
+    }
+    function renderChat() {
+      const thread = document.getElementById("chatThread");
+      thread.innerHTML = "";
+      chatSession.forEach(m => {
+        if (m.role === "user") thread.appendChild(userBubbleEl(m.html));
+        else thread.appendChild(aiBubbleEl(m.html));
+      });
+      scrollChat();
+      const inp = document.getElementById("chatInput2");
+      inp.value = "";
+      inp.focus();
+    }
+    function userBubbleEl(text) {
+      const div = document.createElement("div");
+      div.className = "self-end max-w-[85%] bg-[#e8f0fe] text-[#1a0dab] rounded-2xl rounded-br-md px-4 py-2.5 text-sm animate-fade-up";
+      div.textContent = text;
+      return div;
+    }
+    function aiBubbleEl(html) {
+      const wrap = document.createElement("div");
+      wrap.className = "self-start flex gap-2.5 max-w-[95%] animate-fade-in";
+      wrap.innerHTML = AI_AVATAR + '<div class="answer-markdown bg-white border g-rule rounded-2xl rounded-tl-md px-4 py-3 text-sm"></div>';
+      wrap.querySelector(".answer-markdown").innerHTML = html;
+      return wrap;
+    }
+    function streamAnswer(q) {
+      const thread = document.getElementById("chatThread");
+      const think = document.createElement("div");
+      think.className = "self-start flex items-center gap-2 g-meta text-sm animate-fade-in";
+      think.innerHTML = AI_AVATAR + '<span class="flex gap-1 px-2"><span class="typing-dot"></span><span class="typing-dot" style="animation-delay:.15s"></span><span class="typing-dot" style="animation-delay:.3s"></span></span>';
+      thread.appendChild(think);
+      scrollChat();
+      const res = followUpAnswer(q);
+      setTimeout(() => {
+        think.remove();
+        streamAiMsg(res.html, () => {
+          chatSession.push({ role: "ai", html: res.html });
+          addChatChips(res.chips);
+        });
+      }, 500);
+    }
+    function addChatChips(chips) {
+      const thread = document.getElementById("chatThread");
+      const row = document.createElement("div");
+      row.className = "self-start flex flex-wrap gap-2 animate-fade-up";
+      chips.forEach(c => {
+        const b = document.createElement("button");
+        b.className = "border g-rule bg-white hover:bg-[#f1f3f4] px-3 py-1.5 rounded-full text-xs text-[#3c4043] transition";
+        b.textContent = c;
+        b.onclick = () => sendChat(c);
+        row.appendChild(b);
+      });
+      thread.appendChild(row);
+      scrollChat();
+    }
+    function sendChat(q) {
+      q = (q || document.getElementById("chatInput2").value || "").trim();
+      if (!q) return;
+      document.getElementById("chatInput2").value = "";
+      chatSession.push({ role: "user", html: q });
+      const thread = document.getElementById("chatThread");
+      thread.appendChild(userBubbleEl(q));
+      scrollChat();
+      streamAnswer(q);
+    }
+    function scrollChat() {
+      const c = document.getElementById("chatMessages");
+      requestAnimationFrame(() => { c.scrollTop = c.scrollHeight; });
+    }
+    function streamAiMsg(html, onDone) {
+      const thread = document.getElementById("chatThread");
+      const wrap = document.createElement("div");
+      wrap.className = "self-start flex gap-2.5 max-w-[95%] animate-fade-in";
+      wrap.innerHTML = AI_AVATAR + '<div class="answer-markdown bg-white border g-rule rounded-2xl rounded-tl-md px-4 py-3 text-sm"></div>';
+      thread.appendChild(wrap);
+      const bodyEl = wrap.querySelector(".answer-markdown");
+      const words = html.replace(/<[^>]*>/g," ").replace(/\s+/g," ").trim().split(" ");
+      let i = 0;
+      const tick = () => {
+        bodyEl.innerHTML = esc(words.slice(0,i).join(" ")) + '<span class="typing-cursor"></span>';
+        i++;
+        if (i <= words.length) { setTimeout(tick, Math.random()*20+8); scrollChat(); }
+        else { bodyEl.innerHTML = html; scrollChat(); onDone && onDone(); }
+      };
+      tick();
+    }
+    function autoGrow(el) {
+      el.style.height = "auto";
+      el.style.height = Math.min(el.scrollHeight, 160) + "px";
+    }
+    function askFollowUp(q) {
+      openChat(q);
+    }
+    function followUpAnswer(q) {
+      const t = q.toLowerCase();
+      if (t.includes("risk") || t.includes("danger") || t.includes("safe") || t.includes("concern")) {
+        return { html: `<p>On <b>risks and concerns</b>: experts focus on three areas.</p>
+          <ul><li><b>Alignment</b> — the system pursues goals that diverge from human values.</li>
+          <li><b>Reliability</b> — silent failures that are hard to detect before harm.</li>
+          <li><b>Concentration</b> — power and infrastructure held by a few players.</li></ul>
+          <p>All frontier labs run dedicated safety teams; independent evaluation still lags capability growth.</p>`,
+          chips: ["How does alignment research work?", "Which companies are most transparent?", "What can regulators do?"] };
+      }
+      if (t.includes("simple") || t.includes("simpler") || t.includes("plain") || t.includes("summar")) {
+        return { html: `<p>In plain language:</p>
+          <ul><li>It's <b>powerful but narrow</b> — great at specific tasks, brittle outside them.</li>
+          <li>Progress comes from <b>bigger models + agents</b> (tools, memory, planning).</li>
+          <li>What's missing is <b>reliability</b>, not raw capability.</li></ul>
+          <p>Think of it as a brilliant assistant that sometimes overconfidently makes things up — verification is key.</p>`,
+          chips: ["How does an AI agent work?", "What are the limitations?", "Give me a real example"] };
+      }
+      if (t.includes("when") || t.includes("timeline") || t.includes("next") || t.includes("future") || t.includes("forecast")) {
+        return { html: `<p>On <b>timelines</b>: experts disagree widely, and the disagreement itself is informative.</p>
+          <ul><li><b>Optimists</b> (frontier labs) point to capability doubling and project major milestones before 2030.</li>
+          <li><b>Skeptics</b> note brittleness, reasoning gaps, and the slow pace of real-world deployment.</li>
+          <li>Survey median: <b>~50% probability by 2047</b> for human-level AGI.</li></ul>
+          <p>Treat specific dates as directional — the honest answer is <b>uncertain</b>.</p>`,
+          chips: ["What would accelerate the timeline?", "What could delay it?", "How should I prepare?"] };
+      }
+      if (t.includes("who") || t.includes("company") || t.includes("player") || t.includes("team") || t.includes("lab")) {
+        return { html: `<p>The <b>key players</b> cluster into three groups:</p>
+          <ul><li><b>Frontier labs</b> — OpenAI, DeepMind, Anthropic, xAI, Meta AI.</li>
+          <li><b>Infrastructure</b> — Nvidia, TSMC, cloud providers who build the compute.</li>
+          <li><b>Open-source</b> — communities shipping capable models with few guardrails.</li></ul>
+          <p>Which group you watch depends on whether you care about capability, cost, or governance.</p>`,
+          chips: ["Who is winning the race?", "What is the open-source landscape?", "How does regulation apply?"] };
+      }
+      if (t.includes("example") || t.includes("case") || t.includes("instance") || t.includes("real")) {
+        return { html: `<p><b>Concrete examples</b> make this tangible:</p>
+          <ul><li><b>Coding</b> — agents now scaffold whole features from a one-line request, then self-test them.</li>
+          <li><b>Research</b> — literature reviews that once took a week now take minutes with cited sources.</li>
+          <li><b>Customer support</b> — systems resolve the majority of tickets without a human in the loop.</li></ul>
+          <p>The common thread: they work best where success is <b>easy to verify</b>.</p>`,
+          chips: ["Where do they fail?", "What jobs are most affected?", "How do I evaluate results?"] };
+      }
+      if (t.includes("how") || t.includes("work") || t.includes("mechanism") || t.includes("agent")) {
+        return { html: `<p>The typical <b>agent loop</b> looks like this:</p>
+          <ul><li><b>Plan</b> — decompose your question into sub-tasks.</li>
+          <li><b>Act</b> — call tools (search, code, APIs) and gather evidence.</li>
+          <li><b>Reflect</b> — check results against the goal, retry on failure.</li>
+          <li><b>Answer</b> — synthesize with citations, honestly flagging uncertainty.</li></ul>
+          <p>It's closer to a <b>determined intern</b> than magic — and it can be confidently wrong.</p>`,
+          chips: ["What tools does it use?", "Why does it hallucinate?", "How accurate are the citations?"] };
+      }
+      return { html: `<p>Good question. Building on the answer above: <b>${esc(q)}</b> is best understood through its <b>direct effects</b>, its <b>second-order effects</b>, and its <b>edge cases</b>.</p>
+        <p>Practitioners recommend testing assumptions against primary sources and re-checking the latest data — this field moves fast.</p>
+        <p>Happy to go deeper: ask about <b>timelines</b>, <b>risks</b>, <b>examples</b>, or <b>who's involved</b>.</p>`,
+        chips: ["What are the timelines?", "Give me concrete examples", "What are the main risks?"] };
+    }
+    function copyAnswer() {
+      const txt = document.getElementById("answerBody").innerText.trim();
+      navigator.clipboard?.writeText(txt);
+      const btn = document.querySelector('#aiCard button');
+      btn.textContent = "Copied!";
+      setTimeout(()=>btn.textContent="Copy", 1200);
+    }
+
+    // ---- ADS (query-matched) ----
+    function adScore(ad) {
+      const t = currentQuery.toLowerCase();
+      const kws = (ad.kw || []).map(k => k.toLowerCase());
+      return kws.filter(k => t.includes(k) || k.split(" ").some(w => w.length > 2 && t.includes(w))).length;
+    }
+    function bestAds(list, n) {
+      const scored = list.map(a => ({ a, s: adScore(a) })).sort((x, y) => (y.s - x.s) || (Math.random() - 0.5));
+      const matched = scored.filter(x => x.s > 0).slice(0, n);
+      const fill = scored.filter(x => x.s === 0).slice(0, n - matched.length);
+      return matched.concat(fill).map(x => x.a);
+    }
+
+    // single sponsored ad after the AI response
+    function renderSponsoredAd() {
+      const a = bestAds(DATA.ads, 1)[0];
+      document.getElementById("sponsoredAd").innerHTML = `
+        <div class="bg-white border g-rule rounded-2xl p-5 animate-fade-up">
+          <div class="flex items-center gap-1.5 text-[11px] mb-3">
+            <span class="font-bold text-[#188038]">Sponsored</span>
+            <span class="g-meta">· related to "<span id="adQuery" class="font-medium">${esc(currentQuery)}</span>"</span>
+          </div>
+          <div class="flex items-center gap-1.5 text-xs g-meta mb-1">
+            <div class="w-5 h-5 rounded-full bg-[#f1f3f4] flex items-center justify-center text-[9px] font-bold g-domain">${a.domain[0].toUpperCase()}</div>
+            <span class="g-domain font-medium">${a.domain}</span>
+            <span class="g-meta">›</span>
+            <span class="truncate g-meta">${a.url}</span>
+          </div>
+          <a href="#" class="g-link text-lg leading-snug hover:underline">${a.title}</a>
+          <p class="g-snippet text-sm mt-1 leading-relaxed">${a.desc}</p>
+        </div>`;
+    }
+
+    // ---- ORGANIC RESULTS + PAGINATION ----
+    function organicResultHtml(r, idx, k) {
+      return `
+        <div class="group relative animate-fade-up" style="animation-delay:${k*60}ms">
+          <button onclick="showAbout(${idx})" title="About this result" class="dots-btn absolute -top-1 right-0 opacity-0 group-hover:opacity-100 focus:opacity-100 w-8 h-8 rounded-full hover:bg-[#f1f3f4] flex items-center justify-center g-meta transition">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="12" cy="19" r="1.7"/></svg>
+          </button>
+          <div class="flex items-center gap-1.5 text-xs g-meta mb-1 pr-8">
+            <div class="w-5 h-5 rounded-full bg-[#f1f3f4] flex items-center justify-center text-[9px] font-bold g-domain">${r.domain[0].toUpperCase()}</div>
+            <span class="g-domain font-medium">${r.domain}</span>
+            <span class="g-meta">›</span>
+            <span class="truncate g-meta">${r.url}</span>
+          </div>
+          <a href="#" class="g-link text-[20px] leading-snug hover:underline">${r.title}</a>
+          <p class="g-snippet text-sm mt-1 leading-relaxed">${r.snippet}</p>
+          <div class="text-[11px] g-meta mt-0.5">${r.date}</div>
+        </div>`;
+    }
+    function sponsoredResultHtml(a, k) {
+      return `
+        <div class="animate-fade-up" style="animation-delay:${k*60}ms">
+          <div class="flex items-center gap-1.5 text-xs g-meta mb-1 pr-8">
+            <span class="font-bold text-[#188038]">Sponsored</span>
+            <span class="g-meta">·</span>
+            <div class="w-5 h-5 rounded-full bg-[#f1f3f4] flex items-center justify-center text-[9px] font-bold g-domain">${a.domain[0].toUpperCase()}</div>
+            <span class="g-domain font-medium">${a.domain}</span>
+            <span class="g-meta">›</span>
+            <span class="truncate g-meta">${a.url}</span>
+          </div>
+          <a href="#" class="g-link text-[20px] leading-snug hover:underline">${a.title}</a>
+          <p class="g-snippet text-sm mt-1 leading-relaxed">${a.snippet}</p>
+          <div class="text-[11px] g-meta mt-0.5">${a.date}</div>
+        </div>`;
+    }
+    function renderOrganic() {
+      const start = (page-1)*PER_PAGE;
+      const items = currentOrganic.slice(start, start+PER_PAGE);
+      const sponsored = bestAds(DATA.searchAds, 2);
+      const list = [];
+      items.forEach((r, i) => {
+        list.push({ type: "organic", r, idx: start+i });
+        if (i === 1 && sponsored[0]) list.push({ type: "ad", r: sponsored[0] });
+        if (i === 4 && sponsored[1]) list.push({ type: "ad", r: sponsored[1] });
+      });
+      document.getElementById("organicResults").innerHTML = list.map((it, k) =>
+        it.type === "ad" ? sponsoredResultHtml(it.r, k) : organicResultHtml(it.r, it.idx, k)
+      ).join("");
+    }
+
+    // ---- ABOUT THIS RESULT (col 3, filled on 3-dot click) ----
+    function showAbout(idx) {
+      const r = currentOrganic[idx];
+      if (!r) return;
+      document.getElementById("aboutBody").innerHTML = `
+        <div class="bg-white border g-rule rounded-2xl p-5">
+          <div class="flex items-center justify-between mb-3">
+            <div class="text-[#202124] font-medium text-sm flex items-center gap-2">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#202124" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/></svg>
+              About this result
+            </div>
+            <button onclick="closeAbout()" class="g-meta hover:text-[#202124] transition">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+            </button>
+          </div>
+          <div class="flex items-center gap-2 mb-4 pb-3 border-b g-rule">
+            <div class="w-7 h-7 rounded-full bg-[#f1f3f4] flex items-center justify-center text-[11px] font-bold g-domain shrink-0">${r.domain[0].toUpperCase()}</div>
+            <div class="min-w-0">
+              <div class="g-domain font-medium text-xs truncate">${r.domain}</div>
+              <div class="g-meta text-[11px] truncate">${r.url}</div>
+            </div>
+          </div>
+          <div class="mb-4">
+            <div class="g-meta text-[11px] uppercase tracking-wider mb-1">About this page</div>
+            <p class="g-snippet text-sm leading-relaxed">${r.snippet}</p>
+          </div>
+          <div class="border-t g-rule pt-3 space-y-3">
+            <div>
+              <div class="g-meta text-[11px] uppercase tracking-wider mb-0.5">Source</div>
+              <div class="g-domain text-sm">${r.domain}</div>
+            </div>
+            <div>
+              <div class="g-meta text-[11px] uppercase tracking-wider mb-0.5">Date published</div>
+              <div class="g-domain text-sm">${r.date}</div>
+            </div>
+            <div>
+              <div class="g-meta text-[11px] uppercase tracking-wider mb-0.5">Why this result</div>
+              <p class="g-snippet text-sm leading-relaxed">This result matched because "<b>${esc(currentQuery)}</b>" appears in the title, URL, and content of this page.</p>
+            </div>
+            <div>
+              <div class="g-meta text-[11px] uppercase tracking-wider mb-0.5">Security</div>
+              <div class="g-domain text-sm flex items-center gap-1.5">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#188038" stroke-width="2" stroke-linecap="round"><path d="m12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/></svg>
+                HTTPS · Secure connection
+              </div>
+            </div>
+          </div>
+          <a href="#" class="g-link text-xs hover:underline mt-4 inline-block">Learn more about this page →</a>
+        </div>`;
+    }
+    function closeAbout() {
+      document.getElementById("aboutBody").innerHTML = "";
+    }
+
+    function renderRelatedAndPagination() {
+      document.getElementById("relatedList").innerHTML = currentData.relatedSearch.map((r,i)=>`
+        <button onclick="runSearch('${esc(r).replace(/'/g,"\\'")}')" class="flex items-center gap-2 text-sm g-link hover:underline animate-fade-up text-left" style="animation-delay:${i*40}ms">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#70757a" stroke-width="2" stroke-linecap="round" class="shrink-0"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>${r}
+        </button>`).join("");
+
+      const totalPages = Math.max(1, Math.ceil(currentOrganic.length / PER_PAGE));
+      let html = "";
+      for (let p=1; p<=totalPages; p++) {
+        html += `<button onclick="goPage(${p})" class="px-3 py-1.5 rounded-full text-sm transition ${p===page?"bg-[#1a73e8] text-white font-medium":"g-link hover:bg-[#f1f3f4]"}">${p}</button>`;
+      }
+      html += `<button onclick="goPage(${page+1})" ${page===totalPages?"disabled":""} class="px-3 py-1.5 rounded-full text-sm g-link hover:bg-[#f1f3f4] transition ${page===totalPages?"opacity-40 cursor-not-allowed":""}">Next ›</button>`;
+      document.getElementById("pagination").innerHTML = html;
+    }
+    function goPage(p) {
+      const total = Math.max(1, Math.ceil(currentOrganic.length / PER_PAGE));
+      if (p < 1 || p > total) return;
+      page = p;
+      renderOrganic();
+      renderRelatedAndPagination();
+      document.getElementById("organicResults").scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+
+    // ---- PEOPLE ALSO ASK (accordion, no nested buttons) ----
+    function togglePaa(btn) {
+      const item = btn.closest(".paa-item");
+      const wasOpen = item.classList.contains("open");
+      document.querySelectorAll(".paa-item").forEach(x => x.classList.remove("open"));
+      if (!wasOpen) item.classList.add("open");
+    }
+    function renderPaa() {
+      document.getElementById("paaList").innerHTML = currentData.paa.map((item,i)=>`
+        <div class="paa-item">
+          <button class="paa-toggle w-full flex items-center justify-between gap-3 px-5 py-4 hover:bg-[#f8f9fa] transition text-left" onclick="togglePaa(this)">
+            <span class="text-sm font-medium text-[#202124]">${item.q}</span>
+            <svg class="paa-icon w-5 h-5 text-[#70757a] shrink-0 transition-transform" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+          </button>
+          <div class="paa-body px-5 pb-5">
+            <p class="text-sm g-snippet leading-relaxed">${item.a}</p>
+            <button onclick="runSearch('${item.q.replace(/'/g,"\\'")}')" class="mt-2 text-[12px] g-link hover:underline">Search for: ${item.q}</button>
+          </div>
+        </div>`).join("");
+    }
+
+    // ---- KNOWLEDGE PANEL ----
+    function renderKnowledgePanel() {
+      const panel = document.getElementById("knowledgePanel");
+      if (profile) {
+        panel.innerHTML = `
+          <div class="bg-white border g-rule rounded-2xl overflow-hidden animate-fade-in">
+            <div class="h-20 bg-gradient-to-br from-[#f1f3f4] to-[#e8f0fe] flex items-center justify-center text-5xl">${esc(profile.logo || "🏢")}</div>
+            <div class="p-5">
+              <div class="flex items-center gap-1.5 mb-1">
+                <span class="text-[10px] font-bold text-[#188038] bg-[#e6f4ea] rounded-full px-2 py-0.5">✓ VERIFIED BUSINESS</span>
+              </div>
+              <div class="text-xl text-[#202124] font-normal">${esc(profile.name)}</div>
+              <div class="text-xs g-meta mb-2">${esc(profile.category)}</div>
+              <p class="text-sm g-snippet leading-relaxed mb-3">${esc(profile.desc)}</p>
+              <div class="border-t g-rule pt-3 space-y-1.5 text-sm">
+                ${profile.founded ? `<div class="flex justify-between gap-3"><span class="g-meta">Founded</span><span class="g-domain">${esc(profile.founded)}</span></div>` : ""}
+                ${profile.location ? `<div class="flex justify-between gap-3"><span class="g-meta">Headquarters</span><span class="g-domain">${esc(profile.location)}</span></div>` : ""}
+                ${profile.website ? `<div class="flex justify-between gap-3"><span class="g-meta">Website</span><a href="#" class="g-link hover:underline">${esc(profile.website)}</a></div>` : ""}
+              </div>
+              <div class="mt-4 space-y-2">
+                <a href="#" class="block text-center bg-[#1a73e8] hover:bg-[#1765cc] text-white text-xs font-medium py-2 rounded-lg transition">Visit website</a>
+                <button onclick="editProfile()" class="w-full border g-rule hover:bg-[#f8f9fa] g-meta text-xs font-medium py-2 rounded-lg transition">Edit profile</button>
+              </div>
+            </div>
+          </div>`;
+        document.getElementById("profileCta").innerHTML = '<p class="g-meta text-xs text-center">Profile saved locally. It replaces the Wikipedia panel.</p>';
+        return;
+      }
+      const w = currentData.wikidata;
+      panel.innerHTML = `
+        <div class="bg-white border g-rule rounded-2xl overflow-hidden animate-fade-in">
+          <div class="h-20 bg-gradient-to-br from-[#f1f3f4] to-[#e8f0fe] flex items-center justify-center text-5xl">${w.img || "📄"}</div>
+          <div class="p-5">
+            <div class="flex items-center justify-between mb-1">
+              <div class="text-xl text-[#202124] font-normal">${w.name}</div>
+              <span class="text-[10px] font-bold g-meta bg-[#f1f3f4] rounded-full px-2 py-0.5">WIKIPEDIA</span>
+            </div>
+            <div class="text-xs g-meta mb-2">${w.type}</div>
+            <p class="text-sm g-snippet leading-relaxed mb-3">${w.desc}</p>
+            <div class="border-t g-rule pt-3 space-y-1.5 text-sm">
+              ${w.info.map(([k,v])=>`<div class="flex justify-between gap-3"><span class="g-meta shrink-0">${k}</span><span class="g-domain text-right">${v}</span></div>`).join("")}
+            </div>
+            <a href="#" class="block text-center bg-[#f1f3f4] hover:bg-[#e8eaed] g-link text-xs font-medium py-2 rounded-lg transition mt-4">Read full article →</a>
+          </div>
+        </div>`;
+      document.getElementById("profileCta").style.display = "";
+    }
+
+    // ---- PROFILE MODAL ----
+    function openProfileModal(p) {
+      p = p || profile;
+      document.getElementById("pfName").value = p?.name || "";
+      document.getElementById("pfCategory").value = p?.category || "";
+      document.getElementById("pfFounded").value = p?.founded || "";
+      document.getElementById("pfLocation").value = p?.location || "";
+      document.getElementById("pfWebsite").value = p?.website || "";
+      document.getElementById("pfDesc").value = p?.desc || "";
+      document.getElementById("pfLogo").value = p?.logo || "";
+      document.getElementById("profileModal").classList.remove("hidden");
+    }
+    function editProfile() { openProfileModal(profile); }
+    function closeProfileModal() { document.getElementById("profileModal").classList.add("hidden"); }
+    function saveProfile(e) {
+      e.preventDefault();
+      profile = {
+        name: document.getElementById("pfName").value,
+        category: document.getElementById("pfCategory").value,
+        founded: document.getElementById("pfFounded").value,
+        location: document.getElementById("pfLocation").value,
+        website: document.getElementById("pfWebsite").value,
+        desc: document.getElementById("pfDesc").value,
+        logo: document.getElementById("pfLogo").value,
+      };
+      localStorage.setItem("thinkai_profile", JSON.stringify(profile));
+      closeProfileModal();
+      renderKnowledgePanel();
+    }
+
+    // ================= BINDINGS =================
+    ["heroSearch", "topSearch"].forEach(id => {
+      document.getElementById(id).addEventListener("keydown", e => { if (e.key === "Enter") runSearch(getVal(id)); });
+    });
+    document.getElementById("chatInput").addEventListener("keydown", e => { if (e.key === "Enter") openChatFromFollowup(); });
+    document.getElementById("chatInput2").addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendChat(); } });
+    document.querySelectorAll(".trend-chip").forEach(c => c.onclick = () => runSearch(c.textContent.trim()));
+    document.querySelectorAll(".discover-chip").forEach(c => c.onclick = () => { runSearch(c.textContent.replace(/^[^a-zA-Z0-9#?]*/,"").trim()); closeHistory(); });
+    document.addEventListener("keydown", e => { if (e.key === "Escape") { closeHistory(); closeProfileModal(); } });
+
+    renderHistory();
+    renderTrendMarquee();
+  </script>
+</body>
+</html>
